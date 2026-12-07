@@ -81,7 +81,7 @@ services:
   glpi_db: { ip: "{{ docker_network_prefix }}.120" }
   bookstack: { ip: "{{ docker_network_prefix }}.121", port: 80 }
   bookstack_db: { ip: "{{ docker_network_prefix }}.122" }
-  jellyseerr: { ip: "{{ docker_network_prefix }}.123", port: 5055 }
+  seerr: { ip: "{{ docker_network_prefix }}.123", port: 5055 }
   ntfy: { ip: "{{ docker_network_prefix }}.124", port: 80 }
   uptime_kuma: { ip: "{{ docker_network_prefix }}.126", port: 3001 }
 
@@ -101,7 +101,7 @@ images:
   flaresolverr: ghcr.io/flaresolverr/flaresolverr:latest
   homarr: ghcr.io/homarr-labs/homarr:latest
   cleanuparr: ghcr.io/cleanuparr/cleanuparr:latest
-  jellyseerr: fallenbagel/jellyseerr:latest
+  seerr: ghcr.io/seerr-team/seerr:latest
   vaultwarden: vaultwarden/server:latest
   glpi: diouxx/glpi:latest
   mariadb: mariadb:10.11
