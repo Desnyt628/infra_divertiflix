@@ -14,10 +14,13 @@ services:
       WIREGUARD_PRIVATE_KEY: {{ mullvad_private_key | to_json }}
       WIREGUARD_ADDRESSES: {{ mullvad_addresses | to_json }}
       SERVER_CITIES: {{ vpn_server_cities }}
-      # Kill switch + access to the web UI from the Docker network
+      # Kill switch + access to the web UI and the proxy from the Docker network
       FIREWALL: "on"
       FIREWALL_OUTBOUND_SUBNETS: {{ docker_network_subnet }}
-      FIREWALL_INPUT_PORTS: "8080"
+      FIREWALL_INPUT_PORTS: "8080,8888"            # NEW: 8888 added
+      # HTTP proxy for the other containers (Prowlarr, Sonarr, ...)
+      HTTPPROXY: "on"                              # NEW
+      HTTPPROXY_LISTENING_ADDRESS: ":8888"         # NEW
     volumes:
       - {{ data_dir }}/gluetun:/gluetun
     networks:

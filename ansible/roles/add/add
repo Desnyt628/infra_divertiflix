@@ -1,0 +1,83 @@
+networks:
+  audiobookshelf_default:
+    external: true
+    name: "audiobookshelf_default"
+ 
+services:
+  audiobookshelf:
+ 
+    command:
+      - "node"
+      - "dist-server/index.js"
+ 
+    container_name: "audiobookshelf"
+ 
+    entrypoint:
+      - "tini"
+      - "--"
+ 
+    environment:
+      - "TZ=Europe/Paris"
+      - "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      - "NODE_VERSION=24.22.1"
+      - "YARN_VERSION=1.22.22"
+      - "PORT=80"
+      - "NODE_ENV=production"
+      - "CONFIG_PATH=/config"
+      - "METADATA_PATH=/metadata"
+      - "SOURCE=docker"
+      - "NUSQLITE3_DIR=/usr/local/lib/nusqlite3"
+      - "NUSQLITE3_PATH=/usr/local/lib/nusqlite3/libnusqlite3.so"
+ 
+    hostname: "e8099930947f"
+ 
+    image: "ghcr.io/advplyr/audiobookshelf:latest"
+ 
+    ipc: "private"
+ 
+    labels:
+      com.docker.compose.config-hash: "dc778955b12c56a6709bbe3548015e5dbb3347ff4a3be374553b4ea5660e4b50"
+      com.docker.compose.container-number: "1"
+      com.docker.compose.depends_on: ""
+      com.docker.compose.image: "sha256:37c2057e150694970442579815c646fe6bdc01c95b9d1547c4c9068be8844ef3"
+      com.docker.compose.oneoff: "False"
+      com.docker.compose.project: "audiobookshelf"
+      com.docker.compose.project.config_files: "/opt/audiobookshelf/docker-compose.yml"
+      com.docker.compose.project.working_dir: "/opt/audiobookshelf"
+      com.docker.compose.service: "audiobookshelf"
+      com.docker.compose.version: "5.6.1"
+      org.opencontainers.image.created: "2026-10-23T19:58:49.792Z"
+      org.opencontainers.image.description: "Self-hosted audiobook and podcast server"
+      org.opencontainers.image.licenses: "GPL-3.0"
+      org.opencontainers.image.revision: "edb1f7efc92ecacdef51aafb4d9d5054ce10604f"
+      org.opencontainers.image.source: "https://github.com/advplyr/audiobookshelf"
+      org.opencontainers.image.title: "audiobookshelf"
+      org.opencontainers.image.url: "https://github.com/advplyr/audiobookshelf"
+      org.opencontainers.image.version: "2.37.2"
+ 
+    logging:
+      driver: "json-file"
+      options: {}
+ 
+    mac_address: "62:0a:2f:3d:a7:0f"
+ 
+    networks:
+      - "audiobookshelf_default"
+ 
+    ports:
+      - "13378:80/tcp"
+ 
+    restart: "unless-stopped"
+ 
+    volumes:
+      - "/opt/audiobookshelf/config:/config"
+      - "/opt/audiobookshelf/metadata:/metadata"
+      - "audiobookshelf_audiobooks:/audiobooks"
+ 
+    working_dir: "/app"
+ 
+version: "3.6"
+ 
+volumes:
+  audiobookshelf_audiobooks:
+    external: true
