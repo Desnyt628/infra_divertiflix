@@ -1,11 +1,13 @@
 ---
-# qBittorrent uses the network of the gluetun container,
-# so it must be restarted whenever gluetun is recreated.
+# qBittorrent shares gluetun's network (network_mode: container:gluetun).
+# Docker binds that to gluetun's container ID, so a plain `docker restart`
+# fails once gluetun has been recreated. Remove qBittorrent instead: the
+# qbittorrent role recreates it right after, attached to the new gluetun.
+# Config and data are bind mounts, so nothing is lost.
 - name: Restart qBittorrent
-  ansible.builtin.command: docker restart qbittorrent
-  register: gluetun_qbittorrent_restart
-  changed_when: true
-  # On the first run the qbittorrent container does not exist yet: not an error.
+  ansible.builtin.command: docker rm -f qbittorrent
+  register: gluetun_qbittorrent_remove
+  changed_when: gluetun_qbittorrent_remove.stdout | length > 0
   failed_when:
-    - gluetun_qbittorrent_restart.rc != 0
-    - "'No such container' not in gluetun_qbittorrent_restart.stderr"
+    - gluetun_qbittorrent_remove.rc != 0
+    - "'No such container' not in gluetun_qbittorrent_remove.stderr"
