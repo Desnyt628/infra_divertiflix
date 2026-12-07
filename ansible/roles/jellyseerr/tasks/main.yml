@@ -1,19 +1,31 @@
 ---
-- name: Create Jellyseerr directories
+# Seerr replaces Jellyseerr (deprecated; it can no longer log in to recent
+# Jellyfin versions). Same port, same /app/config layout, new image.
+
+# The old container uses the same fixed IP and Traefik route: remove it first.
+# Its config folder is left untouched ({{ data_dir }}/jellyseerr).
+- name: Remove the old Jellyseerr container
+  community.docker.docker_container:
+    name: jellyseerr
+    state: absent
+
+# The Seerr image runs as the "node" user (UID 1000), whatever PUID/PGID are,
+# so the config folder must belong to 1000:1000.
+- name: Create Seerr directories
   ansible.builtin.file:
-    path: "{{ data_dir }}/jellyseerr/config"
+    path: "{{ data_dir }}/seerr/config"
     state: directory
-    owner: "{{ puid }}"
-    group: "{{ pgid }}"
+    owner: "1000"
+    group: "1000"
     mode: "0755"
 
-- name: Deploy Jellyseerr docker-compose
+- name: Deploy Seerr docker-compose
   ansible.builtin.template:
     src: docker-compose.yml.j2
-    dest: "{{ data_dir }}/jellyseerr/docker-compose.yml"
+    dest: "{{ data_dir }}/seerr/docker-compose.yml"
     mode: "0644"
 
-- name: Start Jellyseerr
+- name: Start Seerr
   community.docker.docker_compose_v2:
-    project_src: "{{ data_dir }}/jellyseerr"
+    project_src: "{{ data_dir }}/seerr"
     state: present

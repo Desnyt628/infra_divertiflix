@@ -1,25 +1,34 @@
 services:
-  jellyseerr:
-    image: {{ images.jellyseerr }}
-    container_name: jellyseerr
+  seerr:
+    image: {{ images.seerr }}
+    # No init process in the image: required by Seerr
+    init: true
+    container_name: seerr
     restart: unless-stopped
     environment:
       TZ: {{ timezone }}
       LOG_LEVEL: info
+      PORT: "{{ services.seerr.port }}"
     volumes:
-      - {{ data_dir }}/jellyseerr/config:/app/config
+      - {{ data_dir }}/seerr/config:/app/config
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:{{ services.seerr.port }}/api/v1/status || exit 1
+      start_period: 20s
+      timeout: 3s
+      interval: 15s
+      retries: 3
     networks:
       {{ docker_network_name }}:
-        ipv4_address: {{ services.jellyseerr.ip }}
+        ipv4_address: {{ services.seerr.ip }}
     dns:
       - {{ services.dns.ip }}
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.jellyseerr.rule=Host(`jellyseerr.{{ domain }}`)"
-      - "traefik.http.routers.jellyseerr.entrypoints=websecure"
-      - "traefik.http.routers.jellyseerr.tls=true"
-      - "traefik.http.routers.jellyseerr.tls.certresolver=step-ca"
-      - "traefik.http.services.jellyseerr.loadbalancer.server.port={{ services.jellyseerr.port }}"
+      - "traefik.http.routers.seerr.rule=Host(`seerr.{{ domain }}`)"
+      - "traefik.http.routers.seerr.entrypoints=websecure"
+      - "traefik.http.routers.seerr.tls=true"
+      - "traefik.http.routers.seerr.tls.certresolver=step-ca"
+      - "traefik.http.services.seerr.loadbalancer.server.port={{ services.seerr.port }}"
 
 networks:
   {{ docker_network_name }}:
