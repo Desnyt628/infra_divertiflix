@@ -1,0 +1,24 @@
+---
+- name: Create Tdarr directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ puid }}"
+    group: "{{ pgid }}"
+    mode: "0755"
+  loop:
+    - "{{ data_dir }}/tdarr/server"
+    - "{{ data_dir }}/tdarr/configs"
+    - "{{ data_dir }}/tdarr/logs"
+    - "{{ storage_dir }}/tdarr_cache"
+
+- name: Deploy Tdarr docker-compose
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ data_dir }}/tdarr/docker-compose.yml"
+    mode: "0644"
+
+- name: Start Tdarr
+  community.docker.docker_compose_v2:
+    project_src: "{{ data_dir }}/tdarr"
+    state: present

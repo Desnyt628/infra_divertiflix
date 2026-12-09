@@ -17,6 +17,7 @@
     - { role: sonarr, tags: sonarr }
     - { role: radarr, tags: radarr }
     - { role: bazarr, tags: bazarr }
+    - { role: tdarr, tags: tdarr }
     - { role: jellyseerr, tags: jellyseerr }
     - { role: homarr, tags: homarr }
     - { role: immich, tags: immich }

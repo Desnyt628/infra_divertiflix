@@ -1,0 +1,116 @@
+diff --git a/ansible/group_vars/all/vars.yml b/ansible/group_vars/all/vars.yml
+index 39cdf88..99fd2cb 100644
+--- a/ansible/group_vars/all/vars.yml
++++ b/ansible/group_vars/all/vars.yml
+@@ -54,6 +54,9 @@ vpn_server_cities: Montreal
+ # ---------- Vaultwarden ----------
+ vaultwarden_signups_allowed: true   # set to false once the accounts are created
+ 
++# ---------- Tdarr ----------
++tdarr_cpu_limit: 2                 # max CPU cores for transcoding (no GPU on the VM)
++
+ # ---------- Services ----------
+ # ip:   fixed address in the Docker network
+ # port: internal port that Traefik forwards to (omit if not exposed)
+@@ -84,6 +87,7 @@ services:
+   seerr: { ip: "{{ docker_network_prefix }}.123", port: 5055 }
+   ntfy: { ip: "{{ docker_network_prefix }}.124", port: 80 }
+   uptime_kuma: { ip: "{{ docker_network_prefix }}.126", port: 3001 }
++  tdarr: { ip: "{{ docker_network_prefix }}.127", port: 8265 }
+ 
+ # ---------- Image versions ----------
+ # TODO: replace "latest" with a fixed version tag before the demo
+@@ -111,4 +115,5 @@ images:
+   immich_postgres: ghcr.io/immich-app/postgres:14-vectorchord0.3.0-pgvectors0.2.0
+   immich_redis: valkey/valkey:8-bookworm
+   uptime_kuma: louislam/uptime-kuma:latest
++  tdarr: ghcr.io/haveagitgat/tdarr:latest
+   xray_vpn_gateway: "xray_vpn_gateway:latest"
+diff --git a/ansible/playbook.yml b/ansible/playbook.yml
+index 13adb37..12f268c 100644
+--- a/ansible/playbook.yml
++++ b/ansible/playbook.yml
+@@ -17,6 +17,7 @@
+     - { role: sonarr, tags: sonarr }
+     - { role: radarr, tags: radarr }
+     - { role: bazarr, tags: bazarr }
++    - { role: tdarr, tags: tdarr }
+     - { role: jellyseerr, tags: jellyseerr }
+     - { role: homarr, tags: homarr }
+     - { role: immich, tags: immich }
+diff --git a/ansible/roles/tdarr/tasks/main.yml b/ansible/roles/tdarr/tasks/main.yml
+new file mode 100644
+index 0000000..4f60ef3
+--- /dev/null
++++ b/ansible/roles/tdarr/tasks/main.yml
+@@ -0,0 +1,24 @@
++---
++- name: Create Tdarr directories
++  ansible.builtin.file:
++    path: "{{ item }}"
++    state: directory
++    owner: "{{ puid }}"
++    group: "{{ pgid }}"
++    mode: "0755"
++  loop:
++    - "{{ data_dir }}/tdarr/server"
++    - "{{ data_dir }}/tdarr/configs"
++    - "{{ data_dir }}/tdarr/logs"
++    - "{{ storage_dir }}/tdarr_cache"
++
++- name: Deploy Tdarr docker-compose
++  ansible.builtin.template:
++    src: docker-compose.yml.j2
++    dest: "{{ data_dir }}/tdarr/docker-compose.yml"
++    mode: "0644"
++
++- name: Start Tdarr
++  community.docker.docker_compose_v2:
++    project_src: "{{ data_dir }}/tdarr"
++    state: present
+diff --git a/ansible/roles/tdarr/templates/docker-compose.yml.j2 b/ansible/roles/tdarr/templates/docker-compose.yml.j2
+new file mode 100644
+index 0000000..e917cbb
+--- /dev/null
++++ b/ansible/roles/tdarr/templates/docker-compose.yml.j2
+@@ -0,0 +1,40 @@
++services:
++  tdarr:
++    image: {{ images.tdarr }}
++    container_name: tdarr
++    restart: unless-stopped
++    cpus: {{ tdarr_cpu_limit }}
++    environment:
++      PUID: "{{ puid }}"
++      PGID: "{{ pgid }}"
++      UMASK_SET: "002"
++      TZ: {{ timezone }}
++      serverIP: 0.0.0.0
++      serverPort: "8266"
++      webUIPort: "{{ services.tdarr.port }}"
++      internalNode: "true"
++      inContainer: "true"
++      ffmpegVersion: "7"
++      nodeName: divertiflix-node
++    volumes:
++      - {{ data_dir }}/tdarr/server:/app/server
++      - {{ data_dir }}/tdarr/configs:/app/configs
++      - {{ data_dir }}/tdarr/logs:/app/logs
++      - {{ storage_dir }}:/data
++      - {{ storage_dir }}/tdarr_cache:/temp
++    networks:
++      {{ docker_network_name }}:
++        ipv4_address: {{ services.tdarr.ip }}
++    dns:
++      - {{ services.dns.ip }}
++    labels:
++      - "traefik.enable=true"
++      - "traefik.http.routers.tdarr.rule=Host(`tdarr.{{ domain }}`)"
++      - "traefik.http.routers.tdarr.entrypoints=websecure"
++      - "traefik.http.routers.tdarr.tls=true"
++      - "traefik.http.routers.tdarr.tls.certresolver=step-ca"
++      - "traefik.http.services.tdarr.loadbalancer.server.port={{ services.tdarr.port }}"
++
++networks:
++  {{ docker_network_name }}:
++    external: true
